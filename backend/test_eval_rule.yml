@@ -1,0 +1,12 @@
+rules:
+  - id: test.eval-detection
+    languages:
+      - python
+    message: "Code Injection detected: eval() is unsafe."
+    severity: ERROR
+    pattern: eval($X)
+    metadata:
+      name: Code Injection
+      category: security
+      cwe: "CWE-95"
+      fix: "Avoid eval(). Use safe parsing instead."

@@ -1,0 +1,142 @@
+
+rules:
+  # 1. SQL Injection
+  # 1. SQL Injection - Taint Analysis
+  - id: custom.sql-injection
+    languages: [python]
+    mode: taint
+    message: "Possible SQL Injection: untrusted input flows into a SQL query."
+    severity: ERROR
+
+    pattern-sources:
+      - pattern: input(...)
+
+    pattern-sinks:
+      - patterns:
+          - pattern: $CURSOR.execute($QUERY)
+          - focus-metavariable: $QUERY
+
+      - patterns:
+          - pattern: $DB.query($QUERY)
+          - focus-metavariable: $QUERY
+
+    metadata:
+      name: SQL Injection
+      category: security
+      cwe: "CWE-89"
+      fix: "Use parameterized queries instead of string concatenation."
+
+  # 2. Cross-Site Scripting
+  - id: custom.xss-innerhtml
+    languages: [javascript]
+    message: "Untrusted content may be inserted into HTML."
+    severity: WARNING
+    pattern: $ELEMENT.innerHTML = $INPUT
+    metadata:
+      name: Cross-Site Scripting (XSS)
+      category: security
+      cwe: "CWE-79"
+      fix: "Use textContent or safely sanitize untrusted HTML."
+
+  # 3. OS Command Injection
+  - id: custom.command-injection
+    languages: [python]
+    message: "Command execution with shell=True can lead to command injection."
+    severity: ERROR
+    pattern: subprocess.$FUNC(..., shell=True, ...)
+    metadata:
+      name: OS Command Injection
+      category: security
+      cwe: "CWE-78"
+      fix: "Avoid shell=True and pass command arguments as a list."
+
+  # 4. Hardcoded Credentials
+  - id: custom.hardcoded-credentials
+    languages: [python, javascript]
+    message: "Possible hardcoded password or secret in source code."
+    severity: WARNING
+    patterns:
+      - pattern-regex: '(?i)(password|passwd|api_key|secret)\s*=\s*["''][^"'']{4,}["'']'
+    metadata:
+      name: Hardcoded Credentials
+      category: security
+      cwe: "CWE-798"
+      fix: "Load secrets from environment variables or a secure secrets manager."
+
+  # 5. Path Traversal
+  - id: custom.path-traversal
+    languages: [python]
+    message: "User-controlled input may influence a file path."
+    severity: WARNING
+    pattern: open($BASE + $INPUT)
+    metadata:
+      name: Path Traversal
+      category: security
+      cwe: "CWE-22"
+      fix: "Normalize and validate paths, and restrict access to an allowed directory."
+
+  # 6. Insecure Deserialization
+  - id: custom.insecure-deserialization
+    languages: [python]
+    message: "Deserializing untrusted data with pickle can execute unsafe behavior."
+    severity: ERROR
+    pattern: pickle.loads(...)
+    metadata:
+      name: Insecure Deserialization
+      category: security
+      cwe: "CWE-502"
+      fix: "Do not deserialize untrusted data with pickle. Use a safe data format such as JSON."
+
+  # 7. Weak Cryptography
+  - id: custom.weak-cryptography
+    languages: [python]
+    message: "MD5 or SHA1 is not suitable for security-sensitive hashing."
+    severity: WARNING
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+    metadata:
+      name: Weak Cryptography
+      category: security
+      cwe: "CWE-327"
+      fix: "Use a modern cryptographic hash. For passwords, use Argon2, scrypt, or bcrypt."
+
+  # 8. Insecure Randomness
+  - id: custom.insecure-randomness
+    languages: [python]
+    message: "The random module is not suitable for security-sensitive values."
+    severity: WARNING
+    pattern: random.random(...)
+    metadata:
+      name: Insecure Randomness
+      category: security
+      cwe: "CWE-338"
+      fix: "Use the secrets module for tokens, passwords, and security-sensitive values."
+
+    # 9. Code Injection
+  # 9. Code Injection
+  - id: custom.unsafe-eval
+    languages:
+      - python
+    message: "eval() executes dynamically supplied code and may lead to code injection."
+    severity: ERROR
+    pattern: eval($X)
+    metadata:
+      name: Code Injection
+      category: security
+      cwe: "CWE-95"
+      fix: "Avoid eval(). Use safe parsing or explicit allowed operations."
+
+  # 10. Server-Side Request Forgery
+  - id: custom.possible-ssrf
+    languages: [python]
+    message: "A URL obtained from request parameters is used in an outbound HTTP request."
+    severity: WARNING
+    pattern-either:
+      - pattern: requests.get(request.args.get(...))
+      - pattern: requests.post(request.args.get(...))
+    metadata:
+      name: Server-Side Request Forgery (SSRF)
+      category: security
+      cwe: "CWE-918"
+      fix: "Validate destination URLs and restrict outbound requests to trusted hosts."
